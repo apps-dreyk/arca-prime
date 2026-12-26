@@ -98,18 +98,28 @@
     return blob;
   }
 
+  function anotar(h, fecha) {
+    Object.keys(h).sort().slice(0, -30).forEach(k => { if (!G.json('cola', []).includes(k)) delete h[k]; });
+    G.setJson('mananas', h);
+    const cola = G.json('cola', []); if (!cola.includes(fecha)) G.setJson('cola', [...cola, fecha]);
+    clearTimeout(espera); espera = setTimeout(sincronizar, 2500); avisar();
+  }
   P.datos = {
     REPO,
-    /* Solo lo hecho, con su duración; lo que se saltó no se anota */
+    /* Lo hecho, con su duración, la nota, el agradecimiento y la conversación; lo que se saltó no se anota */
     guardar(m) {
       const h = historial();
-      h[m.fecha] = { formato: 1, fecha: m.fecha, inicio: m.inicio, fin: m.fin, bloques: m.hechos.map(({ id, nombre, inicio, segundos }) => ({ id, nombre, inicio, segundos })), nota: m.nota || '' };
-      Object.keys(h).sort().slice(0, -30).forEach(k => { if (!G.json('cola', []).includes(k)) delete h[k]; });
-      G.setJson('mananas', h);
-      const cola = G.json('cola', []); if (!cola.includes(m.fecha)) G.setJson('cola', [...cola, m.fecha]);
-      clearTimeout(espera); espera = setTimeout(sincronizar, 2500); avisar();
+      h[m.fecha] = { formato: 2, fecha: m.fecha, inicio: m.inicio, fin: m.fin, bloques: m.hechos.map(({ id, nombre, inicio, segundos }) => ({ id, nombre, inicio, segundos })), nota: m.nota || '', gracias: m.gracias || '', conversacion: P.charla.conversacion() };
+      anotar(h, m.fecha);
     },
-    ultimas(n, menos) { const h = historial(); return Object.keys(h).filter(f => f !== menos).sort().slice(-n).map(f => h[f]); },
+    /* Al cambiar de día: lo conversado queda aunque esa mañana no se haya empezado o cerrado */
+    guardarCharla(fecha) {
+      const c = P.charla.conversacion(), h = historial(); if (!fecha || !c.length) return;
+      if (JSON.stringify(h[fecha]?.conversacion) === JSON.stringify(c)) return;
+      h[fecha] = { formato: 2, fecha, inicio: null, fin: null, bloques: [], nota: '', gracias: '', ...h[fecha], conversacion: c };
+      anotar(h, fecha);
+    },
+    ultimas(n, menos) { const h = historial(); return Object.keys(h).filter(f => f !== menos && h[f].bloques.length).sort().slice(-n).map(f => h[f]); },
     video,
     /* Los textos de las cartas, la ficha y, en un celular nuevo, las últimas mañanas */
     async traer() {

@@ -6,9 +6,9 @@
   const app = $('app'), cajon = $('cajon'), velo = $('velo'), asa = $('asa');
   const CHAT = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>';
   P.ICO.chat = CHAT;
-  /* hilo = [{ de: 'el'|'yo', texto, crudo? }] · mesa = { todas, fuera, corto, enCurso } | null */
+  /* hilo = [{ de: 'el'|'yo', texto, hora, crudo? }], completo: se guarda con la mañana · mesa = { todas, fuera, corto, enCurso } | null */
   let hilo = G.json('hilo', []), mesa = G.json('mesa', null), abierto = false, turno = 0, ocupado = false, oyente = null;
-  const guardar = () => { G.setJson('hilo', hilo.slice(-40)); G.setJson('mesa', mesa); };
+  const guardar = () => { G.setJson('hilo', hilo); G.setJson('mesa', mesa); };
   const enMesa = () => mesa ? mesa.todas.filter(id => !mesa.fuera.includes(id)) : [];
 
   /* ---------- Piezas ---------- */
@@ -67,12 +67,12 @@
     const v = t.value.trim(); if (ocupado) return;
     if (!v) { t.focus(); return; }
     const mio = ++turno, m = oyente.manana(), antes = enMesa();
-    ocupado = true; P.estado(estado); hilo.push({ de: 'yo', texto: v }); t.value = ''; pintar(true);
+    ocupado = true; P.estado(estado); hilo.push({ de: 'yo', texto: v, hora: P.hora() }); t.value = ''; pintar(true);
     try {
       let previos = hilo.slice(-8); while (previos.length && previos[0].de !== 'yo') previos = previos.slice(1);
       const r = await P.compania.proponer(previos.map(h => ({ role: h.de === 'yo' ? 'user' : 'assistant', content: h.crudo || h.texto })), m, antes);
       if (mio !== turno) return;
-      hilo.push({ de: 'el', texto: r.mensaje, crudo: r.crudo });
+      hilo.push({ de: 'el', texto: r.mensaje, hora: P.hora(), crudo: r.crudo });
       const igual = m && r.bloques.join() === m.plan.slice(m.i).join();
       mesa = igual ? null : { todas: r.bloques, fuera: [], corto: r.corto, enCurso: !!m };
       if (igual) oyente.corto(r.corto);
@@ -121,6 +121,8 @@
     pestana(v) { asa.hidden = !v; },
     /* al empezar o avanzar sin pasar por aquí, la propuesta en pantalla deja de valer */
     soltarMesa() { turno++; ocupado = false; if (mesa) { mesa = null; guardar(); } },
+    /* lo conversado hoy, sin el JSON de la IA */
+    conversacion: () => hilo.map(({ de, texto, hora }) => ({ hora: hora || null, de: de === 'yo' ? 'yo' : 'prime', texto })),
     olvidar() { turno++; hilo = []; mesa = null; ocupado = false; guardar(); }
   };
 })(window.P = window.P || {});

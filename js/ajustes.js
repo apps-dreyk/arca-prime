@@ -80,7 +80,7 @@
       catch (e) { P.estado(eTk, 'mal', e.status ? e.message + ' Al crearlo, dale acceso a mis-datos con Contents en lectura y escritura.' : 'Sin conexión con GitHub. El token sigue en el campo.'); }
       probando = bTk.disabled = false;
     } },
-      el('h2', { text: 'Tus datos' }), el('p', { text: `Cada mañana se guarda en este celular y, con un token de GitHub, también en ${P.datos.REPO}, en la carpeta arca-prime. De ahí salen los textos de tus cartas y los videos.` }),
+      el('h2', { text: 'Tus datos' }), el('p', { text: `Cada mañana, con lo que conversaste, se guarda en este celular y, con un token de GitHub, también en ${P.datos.REPO}, en la carpeta arca-prime. De ahí salen los textos de tus cartas y los videos.` }),
       el('label', { for: 'token', text: 'Token de GitHub' }), tk.caja, eTk, bTk, ficha);
 
     dlg.replaceChildren(el('header', { class: 'cabecera' },

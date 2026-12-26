@@ -154,7 +154,7 @@
       if (!m.fin && u) { m.fin = P.hora(new Date(u.desde + u.segundos * 1000)); P.datos.guardar(m); }
       m = null; guardar();
     }
-    if (G.get('dia') !== hoy) { P.charla.olvidar(); if (!m) { Object.keys(P.libres).forEach(k => delete P.libres[k]); G.set('libres', null); } G.set('dia', hoy); }
+    if (G.get('dia') !== hoy) { P.datos.guardarCharla(G.get('dia')); P.charla.olvidar(); if (!m) { Object.keys(P.libres).forEach(k => delete P.libres[k]); G.set('libres', null); } G.set('dia', hoy); }
     if (m && !m.plan.every(P.carta)) { const id = m.plan[m.i]; m.plan = m.plan.filter(P.carta); m.i = Math.min(m.hechos.length, Math.max(0, m.plan.indexOf(id))); guardar(); }
     if (!m) inicio(); else if (m.fin || m.i >= m.plan.length) { m.fin ||= P.hora(); cierre(); } else { carta(); pedirGracias(); }
   }
