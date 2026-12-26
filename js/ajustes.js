@@ -86,7 +86,7 @@
     dlg.replaceChildren(el('header', { class: 'cabecera' },
       el('button', { class: 'redondo', type: 'button', 'aria-label': 'Volver', html: P.ICO.atras, onclick: P.atras }),
       el('h1', { id: 'ajustes-titulo', text: 'Ajustes' })), fLlave, fTk);
-    pinta();
+    pinta(); P.datos.traer();
     const soltar = P.datos.alCambiar(pinta);
     dlg.addEventListener('close', soltar, { once: true });
     P.abrirCapa(() => dlg.close()); dlg.showModal();

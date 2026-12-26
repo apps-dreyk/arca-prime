@@ -163,7 +163,7 @@
     if (document.hidden) return;
     escena.dataset.fase = P.fase();
     if (G.get('dia') !== P.fecha()) { P.cerrarCapas(); abrir(); } else if (!m && !P.hayCapas()) inicio();
-    P.datos.sincronizar();
+    P.datos.traer().then(P.datos.sincronizar);   /* al volver a la app no se recarga la página: se busca aquí lo nuevo */
   });
   /* Al abrirse el teclado, la nota queda a la vista */
   addEventListener('resize', () => { const a = document.activeElement; if (a?.id === 'nota') a.scrollIntoView({ block: 'nearest' }); });
