@@ -25,11 +25,16 @@
   const aTexto = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
   const aBase64 = t => btoa(Array.from(new TextEncoder().encode(t), b => String.fromCharCode(b)).join(''));
 
-  async function probar(tk) { const r = await pedir(`https://api.github.com/repos/${REPO}`, tk); if (!r.ok) throw falla(r.status); }
+  /* Ver el repositorio no basta: sin el permiso Contents, GitHub lo muestra pero no deja leer sus archivos */
+  async function probar(tk) {
+    const r = await pedir(`https://api.github.com/repos/${REPO}`, tk); if (!r.ok) throw falla(r.status);
+    const a = await pedir(API + 'README.md?ref=main', tk); if (a.ok) return;
+    throw a.status === 403 || a.status === 404 ? Object.assign(new Error('El token ve mis-datos, pero no puede leer sus archivos: le falta el permiso Contents.'), { status: a.status }) : falla(a.status);
+  }
   /* null = el archivo no existe */
   async function bajar(ruta) {
     const r = await pedir(API + CARPETA + ruta + '?ref=main', token());
-    if (r.status === 404) { await probar(token()); return null; }
+    if (r.status === 404 || r.status === 403) { await probar(token()); if (r.status === 404) return null; }
     if (!r.ok) throw falla(r.status);
     return r.json();
   }
@@ -48,7 +53,7 @@
 
   /* ---------- Mañanas ---------- */
   const historial = () => G.json('mananas', {});
-  const estado = { subiendo: false, error: null }, oyentes = new Set();
+  const estado = { subiendo: false, error: null, leyendo: false, lectura: null }, oyentes = new Set();
   let espera = 0;
   const avisar = () => oyentes.forEach(f => f());
 
@@ -124,6 +129,7 @@
     /* Los textos de las cartas, la ficha y, en un celular nuevo, las últimas mañanas */
     async traer() {
       if (!token() || !navigator.onLine) return;
+      estado.leyendo = true; avisar();
       try {
         const t = await bajar('cartas.json');
         if (t) { const propios = JSON.parse(aTexto(t.content)), antes = G.get('cartas'); G.setJson('cartas', propios); P.vestir(propios); if (G.get('cartas') !== antes) P.alVestir?.(); }
@@ -137,8 +143,9 @@
             const m = JSON.parse(aTexto(j.content)), h = historial(); if (!h[k]) { h[k] = m; G.setJson('mananas', h); }
           }
         }
-        avisar();
-      } catch { /* sin señal se sigue con lo que hay en el celular */ }
+        estado.lectura = null;
+      } catch (e) { estado.lectura = e.status ? e.message : 'No llegó respuesta de GitHub.'; /* se sigue con lo que hay en el celular */ }
+      estado.leyendo = false; avisar();
     },
     probar, sincronizar,
     estado: () => ({ ...estado, pendientes: G.json('cola', []).length }),

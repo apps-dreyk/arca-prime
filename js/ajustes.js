@@ -59,15 +59,16 @@
     const tk = secreto('token', 'el token', 'github_pat_…'), eTk = el('p', { role: 'status', class: 'estado' });
     const bTk = el('button', { class: 'btn chico', type: 'submit', text: 'Guardar y conectar' });
     const ficha = el('div');
-    const pintaFicha = () => { const f = G.get('ficha');
+    const pintaFicha = () => { const f = G.get('ficha'), s = P.datos.estado();
       ficha.replaceChildren(f ? el('details', null, el('summary', { text: 'Ver la ficha que recibe' }), el('pre', { text: f }))
-        : el('p', { text: G.get('token') ? 'Todavía no hay una ficha tuya en arca-prime/ficha.md. Sin ella, el agradecimiento es una guía general.' : 'Tu ficha se lee de ahí. Sin ella, el agradecimiento es una guía general.' })); };
+        : el('p', { text: G.get('token') ? s.leyendo ? 'Buscando tu ficha…' : s.lectura ? 'No se pudo leer tu ficha.' : 'Todavía no hay una ficha tuya en arca-prime/ficha.md. Sin ella, el agradecimiento es una guía general.' : 'Tu ficha se lee de ahí. Sin ella, el agradecimiento es una guía general.' })); };
     let probando = false;
     const pinta = () => {
       pintaFicha();
       if (probando || !G.get('token')) return;
       const s = P.datos.estado();
       if (s.subiendo) P.estado(eTk, '', 'Guardando tus mañanas…');
+      else if (s.lectura) P.estado(eTk, 'mal', s.lectura);
       else if (s.error) P.estado(eTk, 'mal', s.error + ' Se vuelve a intentar solo.');
       else P.estado(eTk, 'bien', s.pendientes ? 'Conectado. Tu última mañana sube en un momento.' : 'Conectado. Todo está guardado.');
     };
